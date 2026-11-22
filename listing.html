@@ -6,6 +6,8 @@
   <title>Lineup – Pohjanpiha Festival</title>
   <meta name="description" content="Who plays, on which stage and when at Pohjanpiha Festival.">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/e3.css">
+  <script src="js/form.js" defer></script>
 </head>
 <body>
   <header>
@@ -21,6 +23,22 @@
     <h1>Lineup</h1>
     <p>Plan your day: see who plays, on which stage and when.</p>
 
+    <div class="lineup-tools">
+      <div class="filters" role="group" aria-label="Show stage">
+        <button type="button" data-filter="all" aria-pressed="true">All stages</button>
+        <button type="button" data-filter="lake" aria-pressed="false">Lake Stage</button>
+        <button type="button" data-filter="barn" aria-pressed="false">Barn Stage</button>
+        <button type="button" data-filter="field" aria-pressed="false">Field Stage</button>
+      </div>
+
+      <div class="search">
+        <label for="artist-search">Search artists</label>
+        <input type="search" id="artist-search" name="artist-search" autocomplete="off">
+      </div>
+    </div>
+
+    <p id="lineup-status" role="status"></p>
+
     <div class="days">
       <section>
         <h2>Day 1</h2>
@@ -30,10 +48,10 @@
             <tr><th scope="col">Time</th><th scope="col">Artist</th><th scope="col">Stage</th></tr>
           </thead>
           <tbody>
-            <tr><td>14:00</td><td>Aurora Valo</td><td>Lake Stage</td></tr>
-            <tr><td>15:30</td><td>Kettu &amp; Kaksi</td><td>Barn Stage</td></tr>
-            <tr><td>17:00</td><td>The Northern Lights</td><td>Field Stage</td></tr>
-            <tr><td>20:00</td><td>Sini Aalto</td><td>Lake Stage</td></tr>
+            <tr data-stage="lake"><td>14:00</td><td>Aurora Valo</td><td>Lake Stage</td></tr>
+            <tr data-stage="barn"><td>15:30</td><td>Kettu &amp; Kaksi</td><td>Barn Stage</td></tr>
+            <tr data-stage="field"><td>17:00</td><td>The Northern Lights</td><td>Field Stage</td></tr>
+            <tr data-stage="lake"><td>20:00</td><td>Sini Aalto</td><td>Lake Stage</td></tr>
           </tbody>
         </table>
       </section>
@@ -45,10 +63,10 @@
             <tr><th scope="col">Time</th><th scope="col">Artist</th><th scope="col">Stage</th></tr>
           </thead>
           <tbody>
-            <tr><td>13:00</td><td>Mikko Rinne</td><td>Barn Stage</td></tr>
-            <tr><td>15:00</td><td>Lumi</td><td>Field Stage</td></tr>
-            <tr><td>18:00</td><td>Harbour Hearts</td><td>Lake Stage</td></tr>
-            <tr><td>21:00</td><td>Pohjanpiha All Stars</td><td>Lake Stage</td></tr>
+            <tr data-stage="barn"><td>13:00</td><td>Mikko Rinne</td><td>Barn Stage</td></tr>
+            <tr data-stage="field"><td>15:00</td><td>Lumi</td><td>Field Stage</td></tr>
+            <tr data-stage="lake"><td>18:00</td><td>Harbour Hearts</td><td>Lake Stage</td></tr>
+            <tr data-stage="lake"><td>21:00</td><td>Pohjanpiha All Stars</td><td>Lake Stage</td></tr>
           </tbody>
         </table>
       </section>

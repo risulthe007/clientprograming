@@ -6,6 +6,8 @@
   <title>Contact – Pohjanpiha Festival</title>
   <meta name="description" content="Send a question to the Pohjanpiha Festival team.">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/e3.css">
+  <script src="js/form.js" defer></script>
 </head>
 <body>
   <header>
@@ -21,20 +23,33 @@
     <h1>Contact</h1>
     <p>Ask us anything about the festival or the area, including accessibility.</p>
 
-    <form id="question-form" novalidate>
+    <div class="quick">
+      <button type="button" id="quick-button" popovertarget="quick-menu">Quick answers</button>
+      <ul id="quick-menu" popover>
+        <li><a href="about.html#getting-there">Getting there</a></li>
+        <li><a href="about.html#accessibility">Accessibility</a></li>
+        <li><a href="listing.html">Lineup and times</a></li>
+      </ul>
+    </div>
+
+    <p class="note">This form isn’t connected to our email yet. It checks your question and tells you when it is ready. All fields are required.</p>
+
+    <form id="question-form">
       <div>
         <label for="name">Name</label>
-        <input type="text" id="name" name="name" required>
+        <input type="text" id="name" name="name" autocomplete="name" required aria-describedby="name-error">
         <span class="error" id="name-error"></span>
       </div>
       <div>
         <label for="email">Email</label>
-        <input type="email" id="email" name="email" required>
+        <p class="hint" id="email-hint">Like name@example.com. We only use it to answer you.</p>
+        <input type="email" id="email" name="email" autocomplete="email" required aria-describedby="email-hint email-error">
         <span class="error" id="email-error"></span>
       </div>
       <div>
         <label for="question">Your question</label>
-        <textarea id="question" name="question" rows="5" required></textarea>
+        <p class="hint" id="question-hint">At least 10 characters.</p>
+        <textarea id="question" name="question" rows="5" minlength="10" required aria-describedby="question-hint question-error"></textarea>
         <span class="error" id="question-error"></span>
       </div>
       <button type="submit">Send question</button>
@@ -45,6 +60,5 @@
   <footer>
     <p>Pohjanpiha Festival, Alavus</p>
   </footer>
-  <script src="js/form.js"></script>
 </body>
 </html>
