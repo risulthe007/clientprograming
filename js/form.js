@@ -1,6 +1,6 @@
 (() => {
   const API = 'https://vectorsigma.org/briefer/api/v1';
-  const CUSTOMER = 0;
+  const CUSTOMER = 7;
   const PAGE_SIZE = 12;
 
   function apiUrl(path, params = {}) {
