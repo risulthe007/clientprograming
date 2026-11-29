@@ -1,166 +1,159 @@
-function setupLineup() {
-  const filters = document.querySelector('.filters');
-  const search = document.querySelector('#artist-search');
-  const statusBox = document.querySelector('#lineup-status');
-  if (!filters || !search || !statusBox) return;
+(() => {
+  const API = 'https://vectorsigma.org/briefer/api/v1';
+  const CUSTOMER = 0;
+  const PAGE_SIZE = 12;
 
-  const filterButtons = filters.querySelectorAll('[data-filter]');
-  const rows = document.querySelectorAll('.days tbody tr');
-  const days = document.querySelectorAll('.days section');
-  let stage = 'all';
-
-  function update() {
-    const query = search.value.trim().toLowerCase();
-    let shown = 0;
-
-    for (const row of rows) {
-      const artist = row.cells[1].textContent.toLowerCase();
-      const match =
-        (stage === 'all' || row.dataset.stage === stage) &&
-        artist.includes(query);
-      row.hidden = !match;
-      if (match) shown++;
+  function apiUrl(path, params = {}) {
+    const url = new URL(`${API}${path}`);
+    url.searchParams.set('customer', CUSTOMER);
+    for (const [key, value] of Object.entries(params)) {
+      if (value != null) url.searchParams.set(key, value);
     }
-
-    for (const day of days) {
-      day.hidden = day.querySelector('tbody tr:not([hidden])') === null;
-    }
-
-    statusBox.textContent =
-      shown === 0
-        ? 'No artists match. Try another stage or a different search.'
-        : `Showing ${shown} of ${rows.length} artists.`;
+    return url;
   }
 
-  filters.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-filter]');
-    if (!button) return;
-
-    stage = button.dataset.filter;
-    for (const other of filterButtons) {
-      other.setAttribute('aria-pressed', String(other === button));
+  async function getJSON(url) {
+    const res = await fetch(url);
+    if (!res.ok) {
+      const error = new Error(`HTTP ${res.status}`);
+      error.status = res.status;
+      error.retryAfter = Number(res.headers.get('Retry-After')) || 3;
+      throw error;
     }
-    update();
-  });
-
-  search.addEventListener('input', update);
-
-  update();
-}
-
-
-function setupQuestionForm() {
-  const form = document.querySelector('#question-form');
-  const statusBox = document.querySelector('#form-status');
-  if (!form || !statusBox) return;
-
-  const DRAFT_KEY = 'pohjanpiha-question-draft';
-  const fields = form.querySelectorAll('input, textarea');
-
-  form.noValidate = true;
-
-  function showError(field, message) {
-    document.querySelector(`#${field.id}-error`).textContent = message;
-    field.setAttribute('aria-invalid', 'true');
+    return res.json();
   }
 
-  function clearError(field) {
-    document.querySelector(`#${field.id}-error`).textContent = '';
-    field.removeAttribute('aria-invalid');
+  function wait(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  function messageFor(field) {
-    const value = field.value.trim();
+  async function getWithRetry(url, onWait, tries = 3) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await getJSON(url);
+      } catch (error) {
+        if (error.status !== 429 || attempt === tries) throw error;
+        onWait(error.retryAfter);
+        await wait(error.retryAfter * 1000);
+      }
+    }
+  }
 
-    if (field.id === 'name' && value === '') {
-      return 'Please enter your name.';
+  function showStatus(element, message, { error = false } = {}) {
+    element.textContent = message;
+    element.classList.toggle('is-error', error);
+  }
+
+  function friendlyError(error) {
+    if (error.status === 429) return 'The server is very busy right now. Please try again in a minute.';
+    if (error.status === 404) return 'We could not find this information.';
+    if (error.status >= 500) return 'The server has a problem. Please try again later.';
+    return 'It could not be loaded. Check your connection and try again.';
+  }
+
+  function readItem(item) {
+    const name = item.name ?? item.artist ?? item.title ?? null;
+    const time = item.time ?? item.start ?? item.starts_at ?? null;
+    const stage = item.stage ?? item.location ?? item.place ?? null;
+    const day = item.day ?? item.date ?? null;
+    return { name, time, stage, day };
+  }
+
+  function formatDay(day) {
+    if (day == null) return 'Schedule';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(day))) {
+      return new Date(`${day}T12:00`).toLocaleDateString('fi-FI');
+    }
+    return String(day);
+  }
+
+  function formatTime(time) {
+    if (time == null) return 'To be announced';
+    if (/^\d{4}-\d{2}-\d{2}T/.test(String(time))) {
+      return new Date(time).toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
+    }
+    return String(time);
+  }
+
+  function stageKey(stage) {
+    if (stage == null) return 'other';
+    return String(stage).trim().split(/\s+/)[0].toLowerCase();
+  }
+
+  function initLineup() {
+    const container = document.getElementById('lineup');
+    const status = document.getElementById('load-status');
+    const moreButton = document.getElementById('show-more');
+    const searchInput = document.getElementById('artist-search');
+    if (!container || !status || !moreButton) return;
+
+    const dayTables = new Map();
+    let nextCursor = null;
+    let loaded = 0;
+    let total = null;
+
+    function getTbody(dayLabel) {
+      if (dayTables.has(dayLabel)) return dayTables.get(dayLabel);
+
+      const section = document.createElement('section');
+      const heading = document.createElement('h2');
+      heading.textContent = dayLabel;
+
+      const table = document.createElement('table');
+      const caption = document.createElement('caption');
+      caption.textContent = `${dayLabel} schedule`;
+
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      for (const label of ['Time', 'Artist', 'Stage']) {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = label;
+        headRow.append(th);
+      }
+      thead.append(headRow);
+
+      const tbody = document.createElement('tbody');
+      table.append(caption, thead, tbody);
+      section.append(heading, table);
+      container.append(section);
+
+      dayTables.set(dayLabel, tbody);
+      return tbody;
     }
 
-    if (field.id === 'email') {
-      if (value === '') return 'Please enter your email address.';
-      if (field.validity.typeMismatch || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-        return 'Please enter a valid email, like name@example.com.';
+    function addItems(items) {
+      for (const raw of items) {
+        const item = readItem(raw);
+        const row = document.createElement('tr');
+        row.dataset.stage = stageKey(item.stage);
+
+        const timeCell = document.createElement('td');
+        timeCell.textContent = formatTime(item.time);
+        const nameCell = document.createElement('td');
+        nameCell.textContent = item.name ?? 'To be announced';
+        const stageCell = document.createElement('td');
+        stageCell.textContent = item.stage ?? 'To be announced';
+
+        row.append(timeCell, nameCell, stageCell);
+        getTbody(formatDay(item.day)).append(row);
+      }
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const pressed = document.querySelector('.filters [aria-pressed="true"]');
+      const stage = pressed ? pressed.dataset.filter : 'all';
+      const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+
+      for (const row of container.querySelectorAll('tbody tr')) {
+        const stageOk = stage === 'all' || row.dataset.stage === stage;
+        const nameOk = row.children[1].textContent.toLowerCase().includes(query);
+        row.hidden = !(stageOk && nameOk);
       }
     }
 
-    if (field.id === 'question') {
-      if (value === '') return 'Please write your question.';
-      if (value.length < field.minLength) {
-        return `Please write at least ${field.minLength} characters.`;
-      }
-    }
-
-    return '';
-  }
-
-  function saveDraft() {
-    const data = Object.fromEntries(new FormData(form));
-    const empty = Object.values(data).every((value) => value === '');
-    try {
-      if (empty) {
-        localStorage.removeItem(DRAFT_KEY);
-      } else {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
-      }
-    } catch {}
-  }
-
-  function loadDraft() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(DRAFT_KEY));
-      if (!saved) return;
-      for (const field of fields) {
-        if (typeof saved[field.name] === 'string') {
-          field.value = saved[field.name];
-        }
-      }
-    } catch {}
-  }
-
-  function removeDraft() {
-    try {
-      localStorage.removeItem(DRAFT_KEY);
-    } catch {}
-  }
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    statusBox.textContent = '';
-
-    let firstInvalid = null;
-    for (const field of fields) {
-      const message = messageFor(field);
-      if (message === '') {
-        clearError(field);
-      } else {
-        showError(field, message);
-        firstInvalid ??= field;
-      }
-    }
-
-    if (firstInvalid) {
-      statusBox.textContent = 'Please fix the errors above.';
-      firstInvalid.focus();
-      return;
-    }
-
-    const data = Object.fromEntries(new FormData(form));
-    statusBox.textContent = `Thank you, ${data.name.trim()}! Your question is ready.`;
-    form.reset();
-    removeDraft();
-  });
-
-  form.addEventListener('input', (event) => {
-    const field = event.target;
-    if (field.getAttribute('aria-invalid') === 'true' && messageFor(field) === '') {
-      clearError(field);
-    }
-    saveDraft();
-  });
-
-  loadDraft();
-}
-
-
-setupLineup();
-setupQuestionForm();
+    async function loadPage() {
+      showStatus(status, 'Loading the lineup…');
+      container.setAttribute('aria-busy', 'true');
+      moreButton.disabled =
