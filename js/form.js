@@ -51,33 +51,23 @@
     return 'It could not be loaded. Check your connection and try again.';
   }
 
-  function readItem(item) {
-    const name = item.name ?? item.artist ?? item.title ?? null;
-    const time = item.time ?? item.start ?? item.starts_at ?? null;
-    const stage = item.stage ?? item.location ?? item.place ?? null;
-    const day = item.day ?? item.date ?? null;
-    return { name, time, stage, day };
+  function capitalise(text) {
+    const value = String(text);
+    return value.charAt(0).toUpperCase() + value.slice(1);
   }
 
-  function formatDay(day) {
-    if (day == null) return 'Schedule';
-    if (/^\d{4}-\d{2}-\d{2}$/.test(String(day))) {
-      return new Date(`${day}T12:00`).toLocaleDateString('fi-FI');
+  function formatPrice(price) {
+    if (price == null) return 'Ask at the counter';
+    return Number(price).toLocaleString('fi-FI', { style: 'currency', currency: 'EUR' });
+  }
+
+  function formatInfo(item) {
+    const parts = [];
+    if (item.vegan === true) parts.push('Vegan');
+    if (Array.isArray(item.allergens) && item.allergens.length > 0) {
+      parts.push(`Contains: ${item.allergens.join(', ')}`);
     }
-    return String(day);
-  }
-
-  function formatTime(time) {
-    if (time == null) return 'To be announced';
-    if (/^\d{4}-\d{2}-\d{2}T/.test(String(time))) {
-      return new Date(time).toLocaleTimeString('fi-FI', { hour: '2-digit', minute: '2-digit' });
-    }
-    return String(time);
-  }
-
-  function stageKey(stage) {
-    if (stage == null) return 'other';
-    return String(stage).trim().split(/\s+/)[0].toLowerCase();
+    return parts.length > 0 ? parts.join('. ') : '—';
   }
 
   function initLineup() {
@@ -85,27 +75,40 @@
     const status = document.getElementById('load-status');
     const moreButton = document.getElementById('show-more');
     const searchInput = document.getElementById('artist-search');
-    if (!container || !status || !moreButton) return;
+    const filters = document.querySelector('.filters');
+    if (!container || !status || !moreButton || !filters) return;
 
-    const dayTables = new Map();
+    const allItems = [];
     let nextCursor = null;
-    let loaded = 0;
     let total = null;
+    let activeCategory = 'all';
 
-    function getTbody(dayLabel) {
-      if (dayTables.has(dayLabel)) return dayTables.get(dayLabel);
+    function renderFilters() {
+      const categories = [...new Set(allItems.map((item) => item.category).filter((c) => c != null))]
+        .sort((a, b) => String(a).localeCompare(String(b), 'fi'));
 
-      const section = document.createElement('section');
-      const heading = document.createElement('h2');
-      heading.textContent = dayLabel;
+      filters.replaceChildren();
+      for (const category of ['all', ...categories]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.filter = category;
+        button.textContent = category === 'all' ? 'All products' : capitalise(category);
+        button.setAttribute('aria-pressed', String(category === activeCategory));
+        filters.append(button);
+      }
+    }
+
+    function renderTable() {
+      const sorted = [...allItems].sort((a, b) =>
+        String(a.name ?? '').localeCompare(String(b.name ?? ''), 'fi'));
 
       const table = document.createElement('table');
       const caption = document.createElement('caption');
-      caption.textContent = `${dayLabel} schedule`;
+      caption.textContent = 'Products';
 
       const thead = document.createElement('thead');
       const headRow = document.createElement('tr');
-      for (const label of ['Time', 'Artist', 'Stage']) {
+      for (const label of ['Product', 'Category', 'Price', 'Info']) {
         const th = document.createElement('th');
         th.scope = 'col';
         th.textContent = label;
@@ -114,47 +117,39 @@
       thead.append(headRow);
 
       const tbody = document.createElement('tbody');
-      table.append(caption, thead, tbody);
-      section.append(heading, table);
-      container.append(section);
-
-      dayTables.set(dayLabel, tbody);
-      return tbody;
-    }
-
-    function addItems(items) {
-      for (const raw of items) {
-        const item = readItem(raw);
+      for (const item of sorted) {
         const row = document.createElement('tr');
-        row.dataset.stage = stageKey(item.stage);
+        row.dataset.stage = item.category ?? 'other';
 
-        const timeCell = document.createElement('td');
-        timeCell.textContent = formatTime(item.time);
         const nameCell = document.createElement('td');
-        nameCell.textContent = item.name ?? 'To be announced';
-        const stageCell = document.createElement('td');
-        stageCell.textContent = item.stage ?? 'To be announced';
+        nameCell.textContent = item.name ?? 'Unnamed product';
+        const categoryCell = document.createElement('td');
+        categoryCell.textContent = item.category != null ? capitalise(item.category) : '—';
+        const priceCell = document.createElement('td');
+        priceCell.textContent = formatPrice(item.price);
+        const infoCell = document.createElement('td');
+        infoCell.textContent = formatInfo(item);
 
-        row.append(timeCell, nameCell, stageCell);
-        getTbody(formatDay(item.day)).append(row);
+        row.append(nameCell, categoryCell, priceCell, infoCell);
+        tbody.append(row);
       }
+
+      table.append(caption, thead, tbody);
+      container.replaceChildren(table);
       applyFilters();
     }
 
     function applyFilters() {
-      const pressed = document.querySelector('.filters [aria-pressed="true"]');
-      const stage = pressed ? pressed.dataset.filter : 'all';
       const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
-
       for (const row of container.querySelectorAll('tbody tr')) {
-        const stageOk = stage === 'all' || row.dataset.stage === stage;
-        const nameOk = row.children[1].textContent.toLowerCase().includes(query);
-        row.hidden = !(stageOk && nameOk);
+        const categoryOk = activeCategory === 'all' || row.dataset.stage === activeCategory;
+        const nameOk = row.children[0].textContent.toLowerCase().includes(query);
+        row.hidden = !(categoryOk && nameOk);
       }
     }
 
     async function loadPage() {
-      showStatus(status, 'Loading the lineup…');
+      showStatus(status, 'Loading the products…');
       container.setAttribute('aria-busy', 'true');
       moreButton.disabled = true;
 
@@ -167,18 +162,20 @@
         const items = page.items ?? [];
         total = page.total ?? total;
         nextCursor = page.next ?? null;
-        loaded += items.length;
-        addItems(items);
+        allItems.push(...items);
 
-        if (loaded === 0) {
-          showStatus(status, 'The lineup is empty right now. Please check back later.');
-        } else if (total != null) {
-          showStatus(status, `Showing ${loaded} of ${total}.`);
+        if (allItems.length === 0) {
+          container.replaceChildren();
+          showStatus(status, 'There are no products to show right now. Please check back later.');
         } else {
-          showStatus(status, `Showing ${loaded}.`);
+          renderFilters();
+          renderTable();
+          showStatus(status, total != null
+            ? `Showing ${allItems.length} of ${total}.`
+            : `Showing ${allItems.length}.`);
         }
       } catch (error) {
-        showStatus(status, `The lineup could not be loaded. ${friendlyError(error)}`, { error: true });
+        showStatus(status, `The products could not be loaded. ${friendlyError(error)}`, { error: true });
       } finally {
         container.removeAttribute('aria-busy');
         moreButton.disabled = false;
@@ -188,9 +185,16 @@
 
     moreButton.addEventListener('click', loadPage);
 
-    for (const button of document.querySelectorAll('.filters button')) {
-      button.addEventListener('click', () => setTimeout(applyFilters, 0));
-    }
+    filters.addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      activeCategory = button.dataset.filter;
+      for (const other of filters.querySelectorAll('button')) {
+        other.setAttribute('aria-pressed', String(other === button));
+      }
+      applyFilters();
+    });
+
     if (searchInput) searchInput.addEventListener('input', applyFilters);
 
     loadPage();
@@ -221,7 +225,7 @@
     const status = document.getElementById('customer-status');
     if (!box || !status) return;
 
-    showStatus(status, 'Loading festival details…');
+    showStatus(status, 'Loading details…');
     box.setAttribute('aria-busy', 'true');
 
     try {
@@ -239,11 +243,7 @@
       addDetail(list, 'Phone', customer.phone);
 
       box.replaceChildren(list);
-      if (list.children.length === 0) {
-        showStatus(status, 'No details are available right now.');
-      } else {
-        showStatus(status, '');
-      }
+      showStatus(status, list.children.length === 0 ? 'No details are available right now.' : '');
     } catch (error) {
       showStatus(status, `The details could not be loaded. ${friendlyError(error)}`, { error: true });
     } finally {

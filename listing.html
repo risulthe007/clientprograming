@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lineup – Pohjanpiha Festival</title>
-  <meta name="description" content="Who plays, on which stage and when at Pohjanpiha Festival.">
+  <meta name="description" content="Browse the products available at Pohjanpiha Festival.">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/e3.css">
   <script src="js/form.js" defer></script>
@@ -21,30 +21,27 @@
   </header>
   <main>
     <h1>Lineup</h1>
-    <p>Plan your day: see who plays, on which stage and when.</p>
+    <p>Browse what is available. Filter by category or search by name.</p>
 
     <div class="lineup-tools">
-      <div class="filters" role="group" aria-label="Show stage">
-        <button type="button" data-filter="all" aria-pressed="true">All stages</button>
-        <button type="button" data-filter="lake" aria-pressed="false">Lake Stage</button>
-        <button type="button" data-filter="barn" aria-pressed="false">Barn Stage</button>
-        <button type="button" data-filter="field" aria-pressed="false">Field Stage</button>
+      <div class="filters" role="group" aria-label="Show category">
+        <button type="button" data-filter="all" aria-pressed="true">All products</button>
       </div>
 
       <div class="search">
-        <label for="artist-search">Search artists</label>
+        <label for="artist-search">Search products</label>
         <input type="search" id="artist-search" name="artist-search" autocomplete="off">
       </div>
     </div>
 
     <p id="lineup-status" role="status"></p>
-    <p id="load-status" role="status">Loading the lineup…</p>
+    <p id="load-status" role="status">Loading the products…</p>
 
     <div class="days" id="lineup"></div>
 
     <p><button type="button" id="show-more" hidden>Show more</button></p>
 
-    <noscript><p>The lineup needs JavaScript to load. Please turn it on and reload the page.</p></noscript>
+    <noscript><p>The products need JavaScript to load. Please turn it on and reload the page.</p></noscript>
   </main>
   <footer>
     <p>Pohjanpiha Festival, Alavus</p>
