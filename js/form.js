@@ -156,4 +156,101 @@
     async function loadPage() {
       showStatus(status, 'Loading the lineup…');
       container.setAttribute('aria-busy', 'true');
-      moreButton.disabled =
+      moreButton.disabled = true;
+
+      try {
+        const url = apiUrl('/items', { limit: PAGE_SIZE, cursor: nextCursor });
+        const page = await getWithRetry(url, (seconds) => {
+          showStatus(status, `Busy. Trying again in ${seconds} s…`);
+        });
+
+        const items = page.items ?? [];
+        total = page.total ?? total;
+        nextCursor = page.next ?? null;
+        loaded += items.length;
+        addItems(items);
+
+        if (loaded === 0) {
+          showStatus(status, 'The lineup is empty right now. Please check back later.');
+        } else if (total != null) {
+          showStatus(status, `Showing ${loaded} of ${total}.`);
+        } else {
+          showStatus(status, `Showing ${loaded}.`);
+        }
+      } catch (error) {
+        showStatus(status, `The lineup could not be loaded. ${friendlyError(error)}`, { error: true });
+      } finally {
+        container.removeAttribute('aria-busy');
+        moreButton.disabled = false;
+        moreButton.hidden = nextCursor == null;
+      }
+    }
+
+    moreButton.addEventListener('click', loadPage);
+
+    for (const button of document.querySelectorAll('.filters button')) {
+      button.addEventListener('click', () => setTimeout(applyFilters, 0));
+    }
+    if (searchInput) searchInput.addEventListener('input', applyFilters);
+
+    loadPage();
+  }
+
+  function addDetail(list, label, value) {
+    if (value == null || value === '') return;
+    const dt = document.createElement('dt');
+    dt.textContent = label;
+    const dd = document.createElement('dd');
+    dd.textContent = value;
+    list.append(dt, dd);
+  }
+
+  function formatHours(hours) {
+    if (!Array.isArray(hours) || hours.length === 0) return null;
+    return hours
+      .map((h) => {
+        const days = h.days ?? '';
+        if (h.open == null || h.close == null) return `${days} closed`.trim();
+        return `${days} ${h.open}–${h.close}`.trim();
+      })
+      .join(', ');
+  }
+
+  async function initCustomer() {
+    const box = document.getElementById('customer-info');
+    const status = document.getElementById('customer-status');
+    if (!box || !status) return;
+
+    showStatus(status, 'Loading festival details…');
+    box.setAttribute('aria-busy', 'true');
+
+    try {
+      const customer = await getWithRetry(apiUrl('/customer'), (seconds) => {
+        showStatus(status, `Busy. Trying again in ${seconds} s…`);
+      });
+
+      const list = document.createElement('dl');
+      addDetail(list, 'Name', customer.company ?? customer.name);
+      addDetail(list, 'Town', customer.town);
+      addDetail(list, 'Address', customer.address);
+      addDetail(list, 'Opening hours', formatHours(customer.hours));
+      addDetail(list, 'Special', customer.special);
+      addDetail(list, 'Email', customer.email);
+      addDetail(list, 'Phone', customer.phone);
+
+      box.replaceChildren(list);
+      if (list.children.length === 0) {
+        showStatus(status, 'No details are available right now.');
+      } else {
+        showStatus(status, '');
+      }
+    } catch (error) {
+      showStatus(status, `The details could not be loaded. ${friendlyError(error)}`, { error: true });
+    } finally {
+      box.removeAttribute('aria-busy');
+    }
+  }
+
+  initLineup();
+  initCustomer();
+})();
