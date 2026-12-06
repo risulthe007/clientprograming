@@ -1,0 +1,47 @@
+[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+#load-status,
+#customer-status {
+  margin-block: 1rem;
+  font-weight: 600;
+}
+
+#load-status.is-error,
+#customer-status.is-error {
+  padding: 0.75rem 1rem;
+  border: 2px solid currentColor;
+  border-radius: 0.25rem;
+}
+
+#lineup section {
+  margin-block-end: 2rem;
+}
+
+#show-more {
+  margin-block: 1rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+#show-more[hidden] {
+  display: none;
+}
+
+tr[hidden] {
+  display: none;
+}
+
+#customer-info dl {
+  margin: 0;
+}
+
+#customer-info dt {
+  font-weight: 700;
+  margin-block-start: 0.75rem;
+}
+
+#customer-info dd {
+  margin: 0;
+}
