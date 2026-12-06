@@ -1,4 +1,4 @@
-import type { ItemsPage } from './types';
+import type { Item, ItemsPage } from './types';
 
 const API = 'https://vectorsigma.org/briefer/api/v1';
 const CUSTOMER = 7;
@@ -47,6 +47,12 @@ export async function getItems(
       await wait(error.retryAfter * 1000);
     }
   }
+}
+
+export async function getItem(id: string): Promise<Item> {
+  const url = new URL(`${API}/items/${id}`);
+  url.searchParams.set('customer', String(CUSTOMER));
+  return getJSON<Item>(url);
 }
 
 export function friendlyError(error: unknown): string {
