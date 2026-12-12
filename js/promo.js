@@ -1,5 +1,5 @@
 (() => {
-  const API = 'https://vectorsigma.org/briefer/api/v1/promo?customer=7';
+  const API = 'https://vectorsigma.org/briefer/api/v1/promo?customer=3';
   const promo = document.getElementById('promo');
   if (!promo) return;
 
