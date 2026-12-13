@@ -50,7 +50,7 @@ export async function getItems(
 }
 
 export async function getItem(id: string): Promise<Item> {
-  const url = new URL(`${API}/items/${id}`);
+  const url = new URL(`${API}/items/${encodeURIComponent(id)}`);
   url.searchParams.set('customer', String(CUSTOMER));
   return getJSON<Item>(url);
 }

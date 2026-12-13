@@ -52,17 +52,17 @@ export default function Listing() {
 
   let body;
   if (loading && items.length === 0) {
-    body = <p role="status">{waitMessage ?? 'Loading the products…'}</p>;
+    body = <p>{waitMessage ?? 'Loading the lineup…'}</p>;
   } else if (error && items.length === 0) {
     body = (
       <p role="alert" className="is-error">
-        The products could not be loaded. {error}
+        The lineup could not be loaded. {error}
       </p>
     );
   } else if (items.length === 0) {
-    body = <p role="status">There are no products to show right now. Please check back later.</p>;
+    body = <p>There is nothing to show right now. Please check back later.</p>;
   } else if (shown.length === 0) {
-    body = <p role="status">Nothing matches your search.</p>;
+    body = <p>Nothing matches your search.</p>;
   } else {
     body = <LineupTable items={shown} />;
   }
@@ -70,21 +70,21 @@ export default function Listing() {
   return (
     <main>
       <h1>Lineup</h1>
-      <p>Browse what is available. Filter by category or search by name.</p>
+      <p>Plan your day: filter or search by name.</p>
 
       <div className="lineup-tools">
         <FilterBar categories={categories} active={category} onPick={setCategory} />
         <SearchBox value={query} onChange={setQuery} />
       </div>
 
-      {items.length > 0 && (
-        <p role="status">
-          {waitMessage ??
-            (total != null
-              ? `Showing ${items.length} of ${total}.`
-              : `Showing ${items.length}.`)}
-        </p>
-      )}
+      <p role="status">
+        {waitMessage ??
+          (items.length > 0
+            ? total != null
+              ? `Showing ${shown.length} of ${total}.`
+              : `Showing ${shown.length}.`
+            : '')}
+      </p>
       {error && items.length > 0 && (
         <p role="alert" className="is-error">{error}</p>
       )}

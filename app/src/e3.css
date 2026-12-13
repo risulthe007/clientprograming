@@ -45,3 +45,7 @@ tr[hidden] {
 #customer-info dd {
   margin: 0;
 }
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}

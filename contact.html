@@ -8,12 +8,13 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/e3.css">
   <script src="js/form.js" defer></script>
+  <script src="js/contact.js" defer></script>
 </head>
 <body>
   <header>
     <nav aria-label="Main">
       <a href="index.html">Home</a>
-     <a href="listing/">Lineup</a>
+      <a href="listing/">Lineup</a>
       <a href="about.html">Area</a>
       <a href="contact.html" aria-current="page">Contact</a>
       <a href="https://example.com">Tickets</a>
@@ -24,17 +25,17 @@
     <p>Ask us anything about the festival or the area, including accessibility.</p>
 
     <div class="quick">
-  <button type="button" id="quick-button" popovertarget="quick-menu">Quick answers</button>
-  <ul id="quick-menu" popover>
-    <li><a href="about.html#getting-there">Getting there</a></li>
-    <li><a href="about.html#accessibility">Accessibility</a></li>
-    <li><a href="listing/">Lineup and times</a></li>
-  </ul>
-</div>
+      <button type="button" id="quick-button" popovertarget="quick-menu">Quick answers</button>
+      <ul id="quick-menu" popover>
+        <li><a href="about.html#getting-there">Getting there</a></li>
+        <li><a href="about.html#accessibility">Accessibility</a></li>
+        <li><a href="listing/">Lineup and times</a></li>
+      </ul>
+    </div>
 
     <p class="note">This form isn’t connected to our email yet. It checks your question and tells you when it is ready. All fields are required.</p>
 
-    <form id="question-form">
+    <form id="question-form" novalidate>
       <div>
         <label for="name">Name</label>
         <input type="text" id="name" name="name" autocomplete="name" required aria-describedby="name-error">
