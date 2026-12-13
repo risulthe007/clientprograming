@@ -28,6 +28,7 @@ export function getItems(cursor: string | null, signal: AbortSignal): Promise<It
   url.searchParams.set('customer', String(CUSTOMER));
   url.searchParams.set('limit', String(PAGE_SIZE));
   if (cursor !== null) url.searchParams.set('cursor', cursor);
+  url.searchParams.set('simulate', '429'); // TEST LINE - DELETE AFTER TESTING
   return getJSON<ItemsPage>(url, signal);
 }
 
