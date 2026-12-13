@@ -1,19 +1,27 @@
-import type { Item } from './types';
-
 export function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-export function formatPrice(price: number | null | undefined): string {
-  if (price == null) return 'Ask at the counter';
-  return price.toLocaleString('fi-FI', { style: 'currency', currency: 'EUR' });
+export function formatDay(day: string | null | undefined): string {
+  if (!day) return '—';
+  const date = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
 }
 
-export function formatInfo(item: Item): string {
-  const parts: string[] = [];
-  if (item.vegan === true) parts.push('Vegan');
-  if (item.allergens && item.allergens.length > 0) {
-    parts.push(`Contains: ${item.allergens.join(', ')}`);
-  }
-  return parts.length > 0 ? parts.join('. ') : '—';
+export function formatTime(start: string | null | undefined): string {
+  return start ? start : '—';
+}
+
+export function formatLength(minutes: number | null | undefined): string {
+  return minutes == null ? '—' : `${minutes} min`;
+}
+
+export function formatMembers(members: string[] | null | undefined): string {
+  return members && members.length > 0 ? members.join(', ') : '—';
 }

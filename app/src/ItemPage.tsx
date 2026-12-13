@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { friendlyError, getItem } from './api';
 import type { Item } from './types';
-import { capitalise, formatInfo, formatPrice } from './format';
+import { capitalise, formatDay, formatLength, formatMembers, formatTime } from './format';
 
 export default function ItemPage() {
   const { id } = useParams();
@@ -27,7 +27,7 @@ export default function ItemPage() {
   if (error) {
     return (
       <main>
-        <h1>Product</h1>
+        <h1>Artist</h1>
         <p role="alert" className="is-error">{error}</p>
         <p><Link to="/">Back to the lineup</Link></p>
       </main>
@@ -37,22 +37,29 @@ export default function ItemPage() {
   if (item === null) {
     return (
       <main>
-        <h1>Product</h1>
-        <p role="status">Loading the product…</p>
+        <h1>Artist</h1>
+        <p role="status">Loading the artist…</p>
       </main>
     );
   }
 
   return (
     <main>
-      <h1>{item.name ?? 'Unnamed product'}</h1>
+      <h1>{item.artist ?? 'Unnamed artist'}</h1>
+      {item.image && <img className="gig-image" src={item.image} alt="" />}
       <dl>
-        <dt>Category</dt>
-        <dd>{item.category ? capitalise(item.category) : '—'}</dd>
-        <dt>Price</dt>
-        <dd>{formatPrice(item.price)}</dd>
-        <dt>Info</dt>
-        <dd>{formatInfo(item)}</dd>
+        <dt>Stage</dt>
+        <dd>{item.stage ?? '—'}</dd>
+        <dt>Day</dt>
+        <dd>{formatDay(item.day)}</dd>
+        <dt>Starts</dt>
+        <dd>{formatTime(item.start)}</dd>
+        <dt>Length</dt>
+        <dd>{formatLength(item.length_min)}</dd>
+        <dt>Genre</dt>
+        <dd>{item.genre ? capitalise(item.genre) : '—'}</dd>
+        <dt>Members</dt>
+        <dd>{formatMembers(item.members)}</dd>
       </dl>
       <p><Link to="/">Back to the lineup</Link></p>
     </main>

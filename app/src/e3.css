@@ -49,3 +49,7 @@ tr[hidden] {
   max-width: 100%;
   overflow-x: auto;
 }
+.gig-image {
+  max-width: 100%;
+  height: auto;
+}

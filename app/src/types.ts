@@ -1,10 +1,13 @@
 export type Item = {
   id: string;
-  name?: string | null;
-  category?: string | null;
-  price?: number | null;
-  vegan?: boolean;
-  allergens?: string[];
+  artist?: string | null;
+  stage?: string | null;
+  day?: string | null;
+  start?: string | null;
+  length_min?: number | null;
+  genre?: string | null;
+  image?: string | null;
+  members?: string[] | null;
 };
 
 export type ItemsPage = {

@@ -1,22 +1,20 @@
-import { capitalise } from './format';
-
 type Props = {
-  categories: string[];
+  stages: string[];
   active: string;
-  onPick: (category: string) => void;
+  onPick: (stage: string) => void;
 };
 
-export default function FilterBar({ categories, active, onPick }: Props) {
+export default function FilterBar({ stages, active, onPick }: Props) {
   return (
-    <div className="filters" role="group" aria-label="Show category">
-      {['all', ...categories].map((category) => (
+    <div className="filters" role="group" aria-label="Show stage">
+      {['all', ...stages].map((stage) => (
         <button
-          key={category}
+          key={stage}
           type="button"
-          aria-pressed={category === active}
-          onClick={() => onPick(category)}
+          aria-pressed={stage === active}
+          onClick={() => onPick(stage)}
         >
-          {category === 'all' ? 'All products' : capitalise(category)}
+          {stage === 'all' ? 'All stages' : stage}
         </button>
       ))}
     </div>

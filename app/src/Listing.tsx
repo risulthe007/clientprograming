@@ -12,7 +12,7 @@ export default function Listing() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [waitMessage, setWaitMessage] = useState<string | null>(null);
-  const [category, setCategory] = useState('all');
+  const [stage, setStage] = useState('all');
   const [query, setQuery] = useState('');
 
   async function load(cursor: string | null) {
@@ -37,18 +37,23 @@ export default function Listing() {
     load(null);
   }, []);
 
-  const categories = [
-    ...new Set(items.map((i) => i.category).filter((c): c is string => c != null)),
+  const stages = [
+    ...new Set(items.map((i) => i.stage).filter((s): s is string => s != null)),
   ].sort((a, b) => a.localeCompare(b, 'fi'));
 
   const q = query.trim().toLowerCase();
   const shown = items
     .filter(
       (i) =>
-        (category === 'all' || i.category === category) &&
-        (i.name ?? '').toLowerCase().includes(q),
+        (stage === 'all' || i.stage === stage) &&
+        (i.artist ?? '').toLowerCase().includes(q),
     )
-    .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '', 'fi'));
+    .sort(
+      (a, b) =>
+        (a.day ?? '').localeCompare(b.day ?? '') ||
+        (a.start ?? '').localeCompare(b.start ?? '') ||
+        (a.artist ?? '').localeCompare(b.artist ?? '', 'fi'),
+    );
 
   let body;
   if (loading && items.length === 0) {
@@ -60,9 +65,9 @@ export default function Listing() {
       </p>
     );
   } else if (items.length === 0) {
-    body = <p>There is nothing to show right now. Please check back later.</p>;
+    body = <p>There are no artists to show right now. Please check back later.</p>;
   } else if (shown.length === 0) {
-    body = <p>Nothing matches your search.</p>;
+    body = <p>No artist matches your search.</p>;
   } else {
     body = <LineupTable items={shown} />;
   }
@@ -70,10 +75,10 @@ export default function Listing() {
   return (
     <main>
       <h1>Lineup</h1>
-      <p>Plan your day: filter or search by name.</p>
+      <p>Plan your day: see who plays, on which stage and when.</p>
 
       <div className="lineup-tools">
-        <FilterBar categories={categories} active={category} onPick={setCategory} />
+        <FilterBar stages={stages} active={stage} onPick={setStage} />
         <SearchBox value={query} onChange={setQuery} />
       </div>
 

@@ -6,7 +6,7 @@ type Props = {
 export default function SearchBox({ value, onChange }: Props) {
   return (
     <div className="search">
-      <label htmlFor="artist-search">Search products</label>
+      <label htmlFor="artist-search">Search artists</label>
       <input
         type="search"
         id="artist-search"
