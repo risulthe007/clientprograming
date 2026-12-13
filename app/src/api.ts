@@ -1,58 +1,40 @@
 import type { Item, ItemsPage } from './types';
 
 const API = 'https://vectorsigma.org/briefer/api/v1';
-const CUSTOMER = 3;
+export const CUSTOMER = 3;
 const PAGE_SIZE = 12;
 
 export class ApiError extends Error {
   status: number;
-  retryAfter: number;
-  constructor(status: number, retryAfter: number) {
+  retryAfter: number | null;
+  constructor(status: number, retryAfter: number | null) {
     super(`HTTP ${status}`);
     this.status = status;
     this.retryAfter = retryAfter;
   }
 }
 
-function wait(ms: number) {
-  return new Promise<void>((resolve) => setTimeout(resolve, ms));
-}
-
-async function getJSON<T>(url: URL): Promise<T> {
-  const res = await fetch(url);
+async function getJSON<T>(url: URL, signal: AbortSignal): Promise<T> {
+  const res = await fetch(url, { signal });
   if (!res.ok) {
-    throw new ApiError(res.status, Number(res.headers.get('Retry-After')) || 3);
+    const wait = Number(res.headers.get('Retry-After'));
+    throw new ApiError(res.status, wait > 0 ? wait : null);
   }
   return res.json();
 }
 
-export async function getItems(
-  cursor: string | null,
-  onWait: (seconds: number) => void,
-  tries = 3,
-): Promise<ItemsPage> {
+export function getItems(cursor: string | null, signal: AbortSignal): Promise<ItemsPage> {
   const url = new URL(`${API}/items`);
   url.searchParams.set('customer', String(CUSTOMER));
   url.searchParams.set('limit', String(PAGE_SIZE));
   if (cursor !== null) url.searchParams.set('cursor', cursor);
-
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await getJSON<ItemsPage>(url);
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== 429 || attempt === tries) {
-        throw error;
-      }
-      onWait(error.retryAfter);
-      await wait(error.retryAfter * 1000);
-    }
-  }
+  return getJSON<ItemsPage>(url, signal);
 }
 
-export async function getItem(id: string): Promise<Item> {
+export function getItem(id: string, signal: AbortSignal): Promise<Item> {
   const url = new URL(`${API}/items/${encodeURIComponent(id)}`);
   url.searchParams.set('customer', String(CUSTOMER));
-  return getJSON<Item>(url);
+  return getJSON<Item>(url, signal);
 }
 
 export function friendlyError(error: unknown): string {

@@ -1,41 +1,23 @@
-import { useEffect, useState } from 'react';
-import { friendlyError, getItems } from './api';
-import type { Item } from './types';
+import { useState } from 'react';
+import { friendlyError } from './api';
+import { useLineup } from './useLineup';
 import FilterBar from './FilterBar';
 import SearchBox from './SearchBox';
 import LineupTable from './LineupTable';
+import { UNSAFE_NavigationContext } from 'react-router-dom';
 
 export default function Listing() {
-  const [items, setItems] = useState<Item[]>([]);
-  const [total, setTotal] = useState<number | null>(null);
-  const [next, setNext] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [waitMessage, setWaitMessage] = useState<string | null>(null);
+  const {
+    data, error, isPending, isFetching, isFetchingNextPage,
+    failureCount, hasNextPage, fetchNextPage, refetch,
+  } = useLineup();
   const [stage, setStage] = useState('all');
   const [query, setQuery] = useState('');
 
-  async function load(cursor: string | null) {
-    setLoading(true);
-    setError(null);
-    try {
-      const page = await getItems(cursor, (seconds) =>
-        setWaitMessage(`Busy. Trying again in ${seconds} s…`),
-      );
-      setItems((prev) => (cursor === null ? page.items : [...prev, ...page.items]));
-      setTotal(page.total ?? null);
-      setNext(page.next ?? null);
-    } catch (e) {
-      setError(friendlyError(e));
-    } finally {
-      setLoading(false);
-      setWaitMessage(null);
-    }
-  }
-
-  useEffect(() => {
-    load(null);
-  }, []);
+  const items = data?.pages.flatMap((page) => page.items) ?? [];
+  const total = data?.pages[0]?.total ?? null;
+  const waitMessage =
+    isFetching && failureCount > 0 ? `Busy. Trying again (${failureCount}/3)…` : null;
 
   const stages = [
     ...new Set(items.map((i) => i.stage).filter((s): s is string => s != null)),
@@ -56,13 +38,14 @@ export default function Listing() {
     );
 
   let body;
-  if (loading && items.length === 0) {
+  if (isPending) {
     body = <p>{waitMessage ?? 'Loading the lineup…'}</p>;
   } else if (error && items.length === 0) {
     body = (
-      <p role="alert" className="is-error">
-        The lineup could not be loaded. {error}
-      </p>
+      <div role="alert" className="is-error">
+        <p>The lineup could not be loaded. {friendlyError(error)}</p>
+        <button type="button" onClick={() => refetch()}>Try again</button>
+      </div>
     );
   } else if (items.length === 0) {
     body = <p>There are no artists to show right now. Please check back later.</p>;
@@ -91,20 +74,20 @@ export default function Listing() {
             : '')}
       </p>
       {error && items.length > 0 && (
-        <p role="alert" className="is-error">{error}</p>
+        <p role="alert" className="is-error">{friendlyError(error)}</p>
       )}
 
-      <div className="days" id="lineup" aria-busy={loading}>
+      <div className="days" id="lineup" aria-busy={isFetching}>
         {body}
       </div>
 
-      {next !== null && (
+      {hasNextPage && (
         <p>
-          <button type="button" disabled={loading} onClick={() => load(next)}>
-            Show more
+          <button type="button" disabled={isFetching} onClick={() => fetchNextPage()}>
+            {isFetchingNextPage ? 'Loading…' : 'Show more'}
           </button>
         </p>
       )}
     </main>
   );
-}
+}UNSAFE_NavigationContext

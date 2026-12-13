@@ -1,40 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
-import { friendlyError, getItem } from './api';
-import type { Item } from './types';
+import { CUSTOMER, friendlyError, getItem } from './api';
 import { capitalise, formatDay, formatLength, formatMembers, formatTime } from './format';
 
 export default function ItemPage() {
-  const { id } = useParams();
-  const [item, setItem] = useState<Item | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { id = '' } = useParams();
+  const { data: item, error, isPending } = useQuery({
+    queryKey: ['item', CUSTOMER, id],
+    queryFn: ({ signal }) => getItem(id, signal),
+  });
 
-  useEffect(() => {
-    if (!id) return;
-    let cancelled = false;
-    getItem(id)
-      .then((data) => {
-        if (!cancelled) setItem(data);
-      })
-      .catch((e) => {
-        if (!cancelled) setError(friendlyError(e));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-
-  if (error) {
+  if (error && !item) {
     return (
       <main>
         <h1>Artist</h1>
-        <p role="alert" className="is-error">{error}</p>
+        <p role="alert" className="is-error">{friendlyError(error)}</p>
         <p><Link to="/">Back to the lineup</Link></p>
       </main>
     );
   }
 
-  if (item === null) {
+  if (isPending) {
     return (
       <main>
         <h1>Artist</h1>
