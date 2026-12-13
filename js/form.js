@@ -51,64 +51,60 @@
     return 'It could not be loaded. Check your connection and try again.';
   }
 
-  function capitalise(text) {
-    const value = String(text);
-    return value.charAt(0).toUpperCase() + value.slice(1);
-  }
-
-  function formatPrice(price) {
-    if (price == null) return 'Ask at the counter';
-    return Number(price).toLocaleString('fi-FI', { style: 'currency', currency: 'EUR' });
-  }
-
-  function formatInfo(item) {
-    const parts = [];
-    if (item.vegan === true) parts.push('Vegan');
-    if (Array.isArray(item.allergens) && item.allergens.length > 0) {
-      parts.push(`Contains: ${item.allergens.join(', ')}`);
-    }
-    return parts.length > 0 ? parts.join('. ') : '—';
+  function formatDay(day) {
+    if (!day) return '—';
+    const date = new Date(`${day}T00:00:00Z`);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    });
   }
 
   function initLineup() {
     const container = document.getElementById('lineup');
-    const status = document.getElementById('load-status');
+    const loadStatus = document.getElementById('load-status');
+    const countStatus = document.getElementById('lineup-status');
     const moreButton = document.getElementById('show-more');
     const searchInput = document.getElementById('artist-search');
     const filters = document.querySelector('.filters');
-    if (!container || !status || !moreButton || !filters) return;
+    if (!container || !loadStatus || !moreButton || !filters) return;
 
     const allItems = [];
     let nextCursor = null;
     let total = null;
-    let activeCategory = 'all';
+    let activeStage = 'all';
 
     function renderFilters() {
-      const categories = [...new Set(allItems.map((item) => item.category).filter((c) => c != null))]
+      const stages = [...new Set(allItems.map((item) => item.stage).filter((s) => s != null))]
         .sort((a, b) => String(a).localeCompare(String(b), 'fi'));
 
       filters.replaceChildren();
-      for (const category of ['all', ...categories]) {
+      for (const stage of ['all', ...stages]) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.dataset.filter = category;
-        button.textContent = category === 'all' ? 'All products' : capitalise(category);
-        button.setAttribute('aria-pressed', String(category === activeCategory));
+        button.dataset.filter = stage;
+        button.textContent = stage === 'all' ? 'All stages' : stage;
+        button.setAttribute('aria-pressed', String(stage === activeStage));
         filters.append(button);
       }
     }
 
     function renderTable() {
       const sorted = [...allItems].sort((a, b) =>
-        String(a.name ?? '').localeCompare(String(b.name ?? ''), 'fi'));
+        String(a.day ?? '').localeCompare(String(b.day ?? '')) ||
+        String(a.start ?? '').localeCompare(String(b.start ?? '')) ||
+        String(a.artist ?? '').localeCompare(String(b.artist ?? ''), 'fi'));
 
       const table = document.createElement('table');
       const caption = document.createElement('caption');
-      caption.textContent = 'Products';
+      caption.textContent = 'Lineup';
 
       const thead = document.createElement('thead');
       const headRow = document.createElement('tr');
-      for (const label of ['Product', 'Category', 'Price', 'Info']) {
+      for (const label of ['Day', 'Time', 'Artist', 'Stage']) {
         const th = document.createElement('th');
         th.scope = 'col';
         th.textContent = label;
@@ -119,44 +115,60 @@
       const tbody = document.createElement('tbody');
       for (const item of sorted) {
         const row = document.createElement('tr');
-        row.dataset.stage = item.category ?? 'other';
+        row.dataset.stage = item.stage ?? 'other';
 
-        const nameCell = document.createElement('td');
-        nameCell.textContent = item.name ?? 'Unnamed product';
-        const categoryCell = document.createElement('td');
-        categoryCell.textContent = item.category != null ? capitalise(item.category) : '—';
-        const priceCell = document.createElement('td');
-        priceCell.textContent = formatPrice(item.price);
-        const infoCell = document.createElement('td');
-        infoCell.textContent = formatInfo(item);
-
-        row.append(nameCell, categoryCell, priceCell, infoCell);
+        const cells = [
+          formatDay(item.day),
+          item.start ?? '—',
+          item.artist ?? 'Unnamed artist',
+          item.stage ?? '—',
+        ];
+        for (const text of cells) {
+          const td = document.createElement('td');
+          td.textContent = text;
+          row.append(td);
+        }
         tbody.append(row);
       }
 
       table.append(caption, thead, tbody);
-      container.replaceChildren(table);
+      const wrap = document.createElement('div');
+      wrap.className = 'table-wrap';
+      wrap.append(table);
+      container.replaceChildren(wrap);
       applyFilters();
     }
 
     function applyFilters() {
       const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      let visible = 0;
       for (const row of container.querySelectorAll('tbody tr')) {
-        const categoryOk = activeCategory === 'all' || row.dataset.stage === activeCategory;
-        const nameOk = row.children[0].textContent.toLowerCase().includes(query);
-        row.hidden = !(categoryOk && nameOk);
+        const stageOk = activeStage === 'all' || row.dataset.stage === activeStage;
+        const nameOk = row.children[2].textContent.toLowerCase().includes(query);
+        row.hidden = !(stageOk && nameOk);
+        if (!row.hidden) visible++;
+      }
+      if (allItems.length > 0 && countStatus) {
+        showStatus(
+          countStatus,
+          visible === 0
+            ? 'No artist matches your search.'
+            : total != null
+              ? `Showing ${visible} of ${total}.`
+              : `Showing ${visible}.`,
+        );
       }
     }
 
     async function loadPage() {
-      showStatus(status, 'Loading the products…');
+      showStatus(loadStatus, 'Loading the lineup…');
       container.setAttribute('aria-busy', 'true');
       moreButton.disabled = true;
 
       try {
         const url = apiUrl('/items', { limit: PAGE_SIZE, cursor: nextCursor });
         const page = await getWithRetry(url, (seconds) => {
-          showStatus(status, `Busy. Trying again in ${seconds} s…`);
+          showStatus(loadStatus, `Busy. Trying again in ${seconds} s…`);
         });
 
         const items = page.items ?? [];
@@ -166,16 +178,14 @@
 
         if (allItems.length === 0) {
           container.replaceChildren();
-          showStatus(status, 'There are no products to show right now. Please check back later.');
+          showStatus(loadStatus, 'There are no artists to show right now. Please check back later.');
         } else {
+          showStatus(loadStatus, '');
           renderFilters();
           renderTable();
-          showStatus(status, total != null
-            ? `Showing ${allItems.length} of ${total}.`
-            : `Showing ${allItems.length}.`);
         }
       } catch (error) {
-        showStatus(status, `The products could not be loaded. ${friendlyError(error)}`, { error: true });
+        showStatus(loadStatus, `The lineup could not be loaded. ${friendlyError(error)}`, { error: true });
       } finally {
         container.removeAttribute('aria-busy');
         moreButton.disabled = false;
@@ -188,7 +198,7 @@
     filters.addEventListener('click', (event) => {
       const button = event.target.closest('button');
       if (!button) return;
-      activeCategory = button.dataset.filter;
+      activeStage = button.dataset.filter;
       for (const other of filters.querySelectorAll('button')) {
         other.setAttribute('aria-pressed', String(other === button));
       }
